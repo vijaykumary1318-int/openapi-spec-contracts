@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Users and Orders API
+  version: 1.0.0
+  description: API contract for a users and orders backend. The X-Role header is a demo stand-in for real authentication.
+servers:
+  - url: http://localhost:8080
+security:
+  - roleHeader: []
+paths:
+  /users:
+    get:
+      summary: List users
+      responses:
+        '200':
+          description: User list
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/User'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      summary: Create a user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewUser'}
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /users/{userId}:
+    get:
+      summary: Get one user
+      parameters:
+        - {$ref: '#/components/parameters/UserId'}
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /orders:
+    get:
+      summary: List orders
+      responses:
+        '200':
+          description: Order list
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Order'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      summary: Place an order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewOrder'}
+      responses:
+        '201':
+          description: Order placed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /orders/{orderId}:
+    get:
+      summary: Get one order
+      parameters:
+        - {$ref: '#/components/parameters/OrderId'}
+      responses:
+        '200':
+          description: Order found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  securitySchemes:
+    roleHeader: {type: apiKey, in: header, name: X-Role}
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+  schemas:
+    NewUser:
+      type: object
+      required: [name, email]
+      properties:
+        name: {type: string, example: Ravi}
+        email: {type: string, format: email, example: ravi@example.com}
+    User:
+      type: object
+      required: [userId, name, email]
+      properties:
+        userId: {type: integer, example: 1}
+        name: {type: string, example: Ravi}
+        email: {type: string, format: email, example: ravi@example.com}
+    NewOrder:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: {type: integer, example: 10}
+        quantity: {type: integer, minimum: 1, example: 2}
+    Order:
+      type: object
+      required: [orderId, productId, quantity, status]
+      properties:
+        orderId: {type: integer, example: 101}
+        productId: {type: integer, example: 10}
+        quantity: {type: integer, example: 2}
+        status: {type: string, enum: [PLACED, SHIPPED, DELIVERED]}
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+  responses:
+    BadRequest:
+      description: Body missing or invalid
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: Login required
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Forbidden:
+      description: Admin only
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
